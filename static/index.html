@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sonora Studio — Audio to Motion-Graphics Video</title>
+  <meta name="description" content="Convert audio of any format (MP3, WAV, M4A, OGG, FLAC, Opus, WMA, AMR, AAC) into HD videos with automatic motion graphics, moving pictures, and kinetic captions." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="brand-copy">
+          <h1>Sonora</h1>
+          <input id="project-title" class="title-input" type="text" value="Voice to Visual Story" aria-label="Project title" />
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="segmented" role="group" aria-label="Aspect ratio">
+          <button type="button" class="seg-btn active" data-aspect="16:9" id="aspect-16-9">16:9</button>
+          <button type="button" class="seg-btn" data-aspect="9:16" id="aspect-9-16">9:16</button>
+          <button type="button" class="seg-btn" data-aspect="1:1" id="aspect-1-1">1:1</button>
+        </div>
+
+        <select id="theme-select" class="ctrl-select" aria-label="Visual theme">
+          <option value="obsidian_brass">Obsidian Brass</option>
+          <option value="editorial_cream">Editorial Cream</option>
+          <option value="midnight_cyan">Midnight Cyan</option>
+          <option value="terracotta_film">Terracotta Film</option>
+          <option value="emerald_signal">Emerald Signal</option>
+        </select>
+
+        <button type="button" id="btn-export-top" class="btn btn-primary">
+          Export MP4
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-column" aria-label="Video preview stage">
+        <div class="stage-frame" id="stage-frame">
+          <canvas id="preview-canvas" width="1280" height="720"></canvas>
+          <div class="stage-badge" id="stage-format-meta">MP3 · 18.0s · 16:9</div>
+        </div>
+
+        <div class="transport-bar">
+          <div class="transport-left">
+            <button type="button" id="btn-play" class="btn btn-play" aria-label="Play or pause preview">
+              <span id="play-icon">▶</span>
+            </button>
+            <div class="timecode" id="timecode">00:00 / 00:18</div>
+          </div>
+
+          <div class="toggle-group">
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-captions" checked />
+              <span>Captions</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-bars" checked />
+              <span>Equalizer</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-progress" checked />
+              <span>Rail</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="timeline-card">
+          <div class="timeline-header">
+            <span class="label-mono">WAVEFORM &amp; SCENE TRACK</span>
+            <span class="label-mono" id="active-scene-indicator">SCENE 1 OF 5</span>
+          </div>
+          <div class="waveform-wrap" id="waveform-wrap" role="slider" tabindex="0" aria-label="Audio timeline scrubber">
+            <canvas id="waveform-canvas" width="900" height="84"></canvas>
+            <div class="scene-markers" id="scene-markers"></div>
+            <div class="playhead" id="playhead"></div>
+          </div>
+          <div class="scene-strip" id="scene-strip"></div>
+        </div>
+
+        <audio id="audio-el" preload="auto" crossorigin="anonymous"></audio>
+      </section>
+
+      <aside class="inspector-column" aria-label="Studio controls">
+        <nav class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" data-tab="audio" id="tab-audio">Audio &amp; Script</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="scenes" id="tab-scenes">Scenes</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="export" id="tab-export">Export Video</button>
+        </nav>
+
+        <div class="tab-panel active" id="panel-audio" role="tabpanel">
+          <div class="dropzone" id="audio-dropzone">
+            <input type="file" id="audio-file-input" accept="audio/*,video/webm,video/mp4,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.wma,.amr,.aiff,.aif,.m4b,.3gp,.ac3" hidden />
+            <div class="dropzone-inner">
+              <div class="drop-icon" aria-hidden="true">♪</div>
+              <p class="drop-title">Drop any audio file here</p>
+              <p class="drop-sub">MP3, WAV, M4A, AAC, OGG, Opus, FLAC, WMA, AMR, AIFF, WebM, M4B</p>
+              <div class="drop-actions">
+                <button type="button" id="btn-browse-audio" class="btn btn-secondary">Choose Audio</button>
+                <button type="button" id="btn-load-demo" class="btn btn-ghost">Load Demo</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <div class="field-head">
+              <label for="transcript-input">Spoken Script / Transcript</label>
+              <span class="meta-tag" id="transcription-source">Demo script</span>
+            </div>
+            <textarea id="transcript-input" rows="5" placeholder="Paste or edit what is said in the audio (or leave blank when uploading with an OpenAI Whisper key configured)..."></textarea>
+            <p class="field-hint">Tip: Numbers like <code>3x</code>, <code>85%</code>, or <code>$500</code> automatically trigger animated stat callouts.</p>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="btn-replan" class="btn btn-primary btn-full">Rebuild Motion Scenes</button>
+          </div>
+
+          <div class="format-notes" id="capabilities-box">
+            <span class="label-mono">ENGINE STATUS</span>
+            <p id="engine-status-text">Checking FFmpeg and AI providers...</p>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panel-scenes" role="tabpanel">
+          <div class="scenes-toolbar">
+            <span class="label-mono" id="scenes-count-label">5 SCENES</span>
+            <button type="button" id="btn-save-scenes" class="btn btn-secondary btn-sm">Save Changes</button>
+          </div>
+          <div class="scenes-list" id="scenes-list"></div>
+        </div>
+
+        <div class="tab-panel" id="panel-export" role="tabpanel">
+          <div class="export-summary">
+            <div class="summary-row">
+              <span>Output Format</span>
+              <strong class="mono">MP4 · H.264 / AAC</strong>
+            </div>
+            <div class="summary-row">
+              <span>Resolution</span>
+              <strong class="mono" id="export-resolution">1280 × 720 (16:9)</strong>
+            </div>
+            <div class="summary-row">
+              <span>Theme</span>
+              <strong id="export-theme-name">Obsidian Brass</strong>
+            </div>
+            <div class="summary-row">
+              <span>Audio Duration</span>
+              <strong class="mono" id="export-duration">18.0s</strong>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label for="fps-select">Frame Rate</label>
+            <select id="fps-select" class="ctrl-select ctrl-full">
+              <option value="24" selected>24 fps — Cinematic (Fast)</option>
+              <option value="30">30 fps — Smooth Social</option>
+            </select>
+          </div>
+
+          <button type="button" id="btn-render-mp4" class="btn btn-primary btn-full">Render &amp; Export MP4</button>
+
+          <div class="progress-panel" id="render-progress-panel" hidden>
+            <div class="progress-head">
+              <span id="render-status-msg">Queued...</span>
+              <span class="mono" id="render-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="render-fill"></div>
+            </div>
+          </div>
+
+          <div class="rendered-output" id="rendered-output" hidden>
+            <span class="label-mono">FINISHED VIDEO</span>
+            <video id="output-video" controls playsinline></video>
+            <div class="output-actions">
+              <a id="download-mp4-link" class="btn btn-primary btn-full" href="#" download>Download MP4 Video</a>
+              <span class="meta-tag mono" id="output-file-size">0 MB</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

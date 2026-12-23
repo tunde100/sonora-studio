@@ -1,0 +1,25 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Runtime generated media (keep static/assets/demo/)
+data/uploads/*
+data/renders/*
+data/images/*
+data/test_formats/
+!data/uploads/.gitkeep
+!data/renders/.gitkeep
+!data/images/.gitkeep
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
